@@ -1,65 +1,118 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import Link from "next/link";
+import "./home.css";
+import { useWorldStore } from "@/store";
+import { WorldCard } from "@/components/WorldCard";
+import { CreateWorldModal } from "@/components/CreateWorldModal";
+
+export default function HomePage() {
+  // ⚠️ Select the stable Record reference; derive outside the selector to
+  // avoid returning a new array on every render (causes infinite loop).
+  const worldsMap = useWorldStore((s) => s.worlds);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const sorted = Object.values(worldsMap).sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="home-root">
+      {/* ── Ambient Background ── */}
+      <div className="home-bg">
+        <div className="home-bg__orb home-bg__orb--1" />
+        <div className="home-bg__orb home-bg__orb--2" />
+        <div className="home-bg__orb home-bg__orb--3" />
+      </div>
+
+      {/* ── Header ── */}
+      <header className="home-header anim-fade-in">
+        <div className="home-header__logo">
+          <span className="home-header__logo-icon anim-float">✦</span>
+          <span className="home-header__logo-text">World-Verse</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        <nav className="home-header__nav">
+          <Link href="/settings" id="settings-btn" className="btn-ghost" style={{ fontSize: "0.85rem", padding: "0.4rem 1rem" }}>
+            ⚙ 设置
+          </Link>
+        </nav>
+      </header>
+
+      {/* ── Hero ── */}
+      <section className="home-hero">
+        <h1 className="home-hero__title anim-fade-up">
+          选择你的<br />
+          <span className="gradient-text">平行世界</span>
+        </h1>
+        <p className="home-hero__sub anim-fade-up delay-1">
+          每一个世界都有独立的角色、场景与故事。<br />
+          沉浸其中，与 AI 共同书写专属于你的传奇。
+        </p>
+
+        <button
+          id="create-world-btn"
+          onClick={() => setModalOpen(true)}
+          className="btn-accent home-hero__cta anim-fade-up delay-2"
+        >
+          <span style={{ fontSize: "1.1em" }}>✦</span>
+          创建新世界
+        </button>
+      </section>
+
+      {/* ── World Grid ── */}
+      <main className="home-main">
+        {sorted.length === 0 ? (
+          <EmptyState onCreateClick={() => setModalOpen(true)} />
+        ) : (
+          <>
+            <div className="home-section-header anim-fade-up delay-2">
+              <h2 className="home-section-title">我的世界</h2>
+              <span className="home-section-count">{sorted.length} 个世界</span>
+            </div>
+            <div className="world-grid">
+              {sorted.map((world, i) => (
+                <WorldCard key={world.id} world={world} animDelay={i * 60} />
+              ))}
+              {/* Add World card */}
+              <button
+                id="add-world-card-btn"
+                onClick={() => setModalOpen(true)}
+                className="world-add-card anim-fade-up"
+                style={{ animationDelay: `${sorted.length * 60}ms` }}
+              >
+                <span className="world-add-card__icon">+</span>
+                <span className="world-add-card__label">创建新世界</span>
+              </button>
+            </div>
+          </>
+        )}
       </main>
+
+      {/* ── Modal ── */}
+      <CreateWorldModal open={modalOpen} onClose={() => setModalOpen(false)} />
+    </div>
+  );
+}
+
+// ---- Empty State ----
+function EmptyState({ onCreateClick }: { onCreateClick: () => void }) {
+  return (
+    <div className="empty-state anim-fade-up delay-2">
+      <div className="empty-state__orb anim-pulse-glow">✦</div>
+      <h2 className="empty-state__title">还没有任何世界</h2>
+      <p className="empty-state__desc">
+        从零开始构建你的第一个世界吧。<br />
+        设定背景、创造角色、开启冒险。
+      </p>
+      <button
+        id="empty-create-btn"
+        onClick={onCreateClick}
+        className="btn-accent"
+        style={{ fontSize: "1rem", padding: "0.75rem 2rem" }}
+      >
+        ✦ 创建我的第一个世界
+      </button>
     </div>
   );
 }
